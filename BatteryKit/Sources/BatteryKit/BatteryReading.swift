@@ -12,12 +12,17 @@ public struct BatteryReading: Equatable, Sendable {
     public let name: String
     public let level: Int?
     public let isWired: Bool
+    public let isCharging: Bool
+    /// Connected over 2.4 GHz, but the keyboard's firmware doesn't report its battery.
+    public let lacksBatteryReport: Bool
 
-    public init(id: String, name: String, level: Int?, isWired: Bool = false) {
+    public init(id: String, name: String, level: Int?, isWired: Bool = false, isCharging: Bool = false, lacksBatteryReport: Bool = false) {
         self.id = id
         self.name = name
         self.level = level
         self.isWired = isWired
+        self.isCharging = isCharging
+        self.lacksBatteryReport = lacksBatteryReport
     }
 }
 

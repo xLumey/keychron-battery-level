@@ -3,12 +3,17 @@ public struct Device: Equatable, Sendable {
     public let name: String
     public let level: Int?
     public let isWired: Bool
+    public let isCharging: Bool
+    /// Connected over 2.4 GHz, but the keyboard's firmware doesn't report its battery.
+    public let lacksBatteryReport: Bool
 
-    public init(id: String, name: String, level: Int?, isWired: Bool = false) {
+    public init(id: String, name: String, level: Int?, isWired: Bool = false, isCharging: Bool = false, lacksBatteryReport: Bool = false) {
         self.id = id
         self.name = name
         self.level = level
         self.isWired = isWired
+        self.isCharging = isCharging
+        self.lacksBatteryReport = lacksBatteryReport
     }
 }
 
@@ -27,19 +32,26 @@ public struct DeviceStore {
     public init() {}
 
     /// An empty name keeps the stored one. A reading with neither a valid level nor
-    /// a cable, for an id the store has never seen, is ignored, so sources that
+    /// a cable or 2.4 GHz link, for an id the store has never seen, is ignored, so sources that
     /// never reported a battery leave no "Disconnected" rows behind.
     public mutating func apply(_ reading: BatteryReading) {
         let existing = entries[reading.id]
         let level = reading.level.flatMap { (0...100).contains($0) ? $0 : nil }
-        guard existing != nil || level != nil || reading.isWired,
+        guard existing != nil || level != nil || reading.isWired || reading.lacksBatteryReport,
               let name = reading.name.isEmpty ? existing?.device.name : reading.name else { return }
 
         sequence += 1
-        let isConnected = level != nil || reading.isWired
+        let isConnected = level != nil || reading.isWired || reading.lacksBatteryReport
         let connectedSince = isConnected ? (existing?.connectedSince ?? sequence) : nil
         entries[reading.id] = Entry(
-            device: Device(id: reading.id, name: name, level: level, isWired: reading.isWired),
+            device: Device(
+                id: reading.id,
+                name: name,
+                level: level,
+                isWired: reading.isWired,
+                isCharging: reading.isCharging,
+                lacksBatteryReport: reading.lacksBatteryReport
+            ),
             sequence: sequence,
             connectedSince: connectedSince
         )

@@ -17,6 +17,7 @@ A lightweight macOS menu bar application that displays the battery level of your
 - 📡 **Bluetooth** - Uses CoreBluetooth, IOBluetooth and the IORegistry to read battery levels macOS already has
 - 🎧 **Bluetooth Classic Devices** - Headsets and keyboards such as the K3 V2, when macOS reports their battery
 - 🔌 **USB Cable State** - A Keychron keyboard paired over Bluetooth shows `USB` while on its cable. Keychron's firmware doesn't report the battery over USB, so no percentage is shown there
+- 📶 **2.4 GHz Receiver** - Asks a Q6 Ultra 8K behind the Ultra-Link 8K receiver for its battery. This needs keyboard firmware that answers the query ([Keychron/zmk#15](https://github.com/Keychron/zmk/pull/15), not released yet); with stock firmware the app shows `2.4G` instead of a percentage. The receiver is checked every minute, the keyboard itself only every 5 minutes or when it connects
 - 🌓 **Dark Mode Support** - Menu bar icon adapts to system appearance
 
 ## Requirements
@@ -295,9 +296,10 @@ KeychronBattery/
 ├── BluetoothBatteryHelper.swift    # Bluetooth LE devices (CoreBluetooth)
 ├── ClassicBatteryMonitor.swift     # Bluetooth Classic devices (IOBluetooth)
 ├── RegistryBatteryMonitor.swift    # Devices that publish BatteryPercent in the IORegistry
+├── DongleBatteryMonitor.swift      # Ultra 8K keyboards behind the Ultra-Link 8K receiver
 ├── WiredKeyboardMonitor.swift      # Keychron keyboards plugged in over USB (cable state only)
 ├── Info.plist                      # App configuration and permissions
-├── KeychronBattery.entitlements    # Bluetooth entitlement (the sandbox comes from build settings)
+├── KeychronBattery.entitlements    # Bluetooth and USB entitlements (the sandbox comes from build settings)
 └── Assets.xcassets/                # App icons and menu bar icon
 ```
 

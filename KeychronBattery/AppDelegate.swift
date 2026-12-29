@@ -18,6 +18,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     let wiredMonitor = WiredKeyboardMonitor()
     let registryMonitor = RegistryBatteryMonitor()
     let classicMonitor = ClassicBatteryMonitor()
+    let dongleMonitor = DongleBatteryMonitor()
 
     var statusMenuController: StatusMenuController?
 
@@ -39,7 +40,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         NotificationCenter.default.addObserver(forName: .didUpdateBatteryReading, object: nil, queue: .main) { [weak self] notification in
             if let reading = notification.object as? BatteryReading {
-                self?.logger.info("Received battery update for \(reading.name): \(reading.level.map { "\($0)%" } ?? (reading.isWired ? "USB" : "disconnected"))")
+                self?.logger.info("Received battery update for \(reading.name): \(reading.level.map { "\($0)%" } ?? (reading.isWired ? "USB" : reading.lacksBatteryReport ? "2.4 GHz, no battery report" : "disconnected"))")
                 self?.statusMenuController?.apply(reading)
             }
         }
@@ -47,6 +48,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             self.bluetoothMonitor.start()
             self.classicMonitor.start()
+            self.dongleMonitor.start()
             self.wiredMonitor.onUnplug = { [weak self] in
                 // A keyboard taken off its cable usually comes back over Bluetooth within a minute
                 self?.scheduleRetries(count: 6, reason: "Unplug")
@@ -78,11 +80,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc func refresh() {
+    @objc func refresh(isManual: Bool = false) {
         logger.info("Refreshing battery status...")
         bluetoothMonitor.requestBatteryUpdate()
         registryMonitor.requestBatteryUpdate()
         classicMonitor.requestBatteryUpdate()
+        dongleMonitor.requestBatteryUpdate(isManual: isManual)
     }
 
     func isLaunchAtLoginEnabled() -> Bool {

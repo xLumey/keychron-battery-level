@@ -85,7 +85,7 @@ class StatusMenuController: NSObject {
 
         for device in store.visibleDevices {
             let icon = iconName(for: device)
-            let status = statusText(for: device) ?? "Disconnected"
+            let status = device.lacksBatteryReport ? "2.4 GHz (firmware reports no battery level)" : statusText(for: device) ?? "Disconnected"
             let item = NSMenuItem(title: "\(iconForName(icon)) \(device.name): \(status)", action: nil, keyEquivalent: "")
 
             let submenu = NSMenu()
@@ -153,9 +153,11 @@ class StatusMenuController: NSObject {
         button.attributedTitle = fullAttributedTitle
     }
 
-    /// "57%", or "USB" for a keyboard on its cable (no battery reading there); nil when disconnected.
+    /// "57%" (with ⚡ while charging), "USB" for a keyboard on its cable or "2.4G" for one whose
+    /// firmware reports no battery level; nil when disconnected.
     private func statusText(for device: Device) -> String? {
-        if let level = device.level { return "\(level)%" }
+        if let level = device.level { return "\(level)%\(device.isCharging ? " ⚡" : "")" }
+        if device.lacksBatteryReport { return "2.4G" }
         return device.isWired ? "USB" : nil
     }
 
@@ -170,7 +172,7 @@ class StatusMenuController: NSObject {
     }
 
     @objc private func refreshClicked() {
-        appDelegate?.refresh()
+        appDelegate?.refresh(isManual: true)
     }
 
     @objc private func toggleLaunchClicked(_ sender: NSMenuItem) {
