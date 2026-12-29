@@ -80,3 +80,11 @@ public struct DeviceStore {
             .sorted { $0.name < $1.name }
     }
 }
+
+extension Device {
+    /// "57%", or "~96% ⚡" while charging: the keyboard derives the level from the
+    /// battery voltage, which charging pushes up.
+    public var levelText: String? {
+        level.map { isCharging ? "~\($0)% ⚡" : "\($0)%" }
+    }
+}

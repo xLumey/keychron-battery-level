@@ -120,3 +120,9 @@ func tierThresholds(level: Int, tier: BatteryTier) {
     store.apply(BatteryReading(id: "ble-1", name: "Keychron K2 HE", level: nil))
     #expect(store.visibleDevices == [Device(id: "usb-1", name: "Keychron K2 HE", level: nil, isWired: true)])
 }
+
+@Test func levelTextMarksChargingAsApproximate() {
+    #expect(Device(id: "a", name: "Q6", level: 57).levelText == "57%")
+    #expect(Device(id: "a", name: "Q6", level: 96, isCharging: true).levelText == "~96% ⚡")
+    #expect(Device(id: "a", name: "Q6", level: nil).levelText == nil)
+}

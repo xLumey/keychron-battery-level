@@ -153,10 +153,10 @@ class StatusMenuController: NSObject {
         button.attributedTitle = fullAttributedTitle
     }
 
-    /// "57%" (with ⚡ while charging), "USB" for a keyboard on its cable or "2.4G" for one whose
+    /// "57%" ("~57% ⚡" while charging), "USB" for a keyboard on its cable or "2.4G" for one whose
     /// firmware reports no battery level; nil when disconnected.
     private func statusText(for device: Device) -> String? {
-        if let level = device.level { return "\(level)%\(device.isCharging ? " ⚡" : "")" }
+        if let levelText = device.levelText { return levelText }
         if device.lacksBatteryReport { return "2.4G" }
         return device.isWired ? "USB" : nil
     }
