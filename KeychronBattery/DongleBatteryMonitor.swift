@@ -110,7 +110,7 @@ nonisolated enum UltraLinkReceiver {
             .map { slot in
                 guard schedule.shouldAsk(slot, now: Date(), isManual: isManual),
                       let reply = ask(device, inbox, UltraLinkProtocol.batteryRequest, UltraLinkProtocol.battery) else {
-                    return UltraLinkPoll(productID: slot.productID, reply: nil)
+                    return UltraLinkPoll(productID: slot.productID, isConnected: slot.isConnected, reply: nil)
                 }
                 schedule.replied(productID: slot.productID, now: Date())
                 return UltraLinkPoll(productID: slot.productID, reply: reply)

@@ -6,14 +6,17 @@ public struct Device: Equatable, Sendable {
     public let isCharging: Bool
     /// Connected over 2.4 GHz, but the keyboard's firmware doesn't report its battery.
     public let lacksBatteryReport: Bool
+    /// The last known level of a device that is asleep or gone, not a current one.
+    public let isHeld: Bool
 
-    public init(id: String, name: String, level: Int?, isWired: Bool = false, isCharging: Bool = false, lacksBatteryReport: Bool = false) {
+    public init(id: String, name: String, level: Int?, isWired: Bool = false, isCharging: Bool = false, lacksBatteryReport: Bool = false, isHeld: Bool = false) {
         self.id = id
         self.name = name
         self.level = level
         self.isWired = isWired
         self.isCharging = isCharging
         self.lacksBatteryReport = lacksBatteryReport
+        self.isHeld = isHeld
     }
 }
 
@@ -41,7 +44,7 @@ public struct DeviceStore {
               let name = reading.name.isEmpty ? existing?.device.name : reading.name else { return }
 
         sequence += 1
-        let isConnected = level != nil || reading.isWired || reading.lacksBatteryReport
+        let isConnected = !reading.isHeld && (level != nil || reading.isWired || reading.lacksBatteryReport)
         let connectedSince = isConnected ? (existing?.connectedSince ?? sequence) : nil
         entries[reading.id] = Entry(
             device: Device(
@@ -50,7 +53,8 @@ public struct DeviceStore {
                 level: level,
                 isWired: reading.isWired,
                 isCharging: reading.isCharging,
-                lacksBatteryReport: reading.lacksBatteryReport
+                lacksBatteryReport: reading.lacksBatteryReport,
+                isHeld: reading.isHeld
             ),
             sequence: sequence,
             connectedSince: connectedSince
@@ -59,7 +63,8 @@ public struct DeviceStore {
 
     /// One device per name, sorted by name. A connected source with a battery level
     /// beats a wired one; otherwise the source that connected first keeps the slot
-    /// while it stays connected. Among disconnected ones the latest wins.
+    /// while it stays connected. Without a connected source, a held level is shown,
+    /// and otherwise the latest reading.
     public var visibleDevices: [Device] {
         Dictionary(grouping: entries.values, by: \.device.name)
             .values
@@ -69,7 +74,8 @@ public struct DeviceStore {
                 if let first = (withLevel.isEmpty ? connected : withLevel).min(by: { $0.since < $1.since }) {
                     return first.device
                 }
-                return group.max { $0.sequence < $1.sequence }?.device
+                let held = group.filter { $0.device.isHeld && $0.device.level != nil }
+                return (held.isEmpty ? group : held).max { $0.sequence < $1.sequence }?.device
             }
             .sorted { $0.name < $1.name }
     }

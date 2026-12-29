@@ -65,10 +65,12 @@ public enum UltraLinkProtocol {
 /// switched off, on another connection, did not answer, or was not due to be asked.
 public struct UltraLinkPoll: Equatable, Sendable {
     public let productID: Int
+    public let isConnected: Bool
     public let reply: UltraLinkProtocol.BatteryReply?
 
-    public init(productID: Int, reply: UltraLinkProtocol.BatteryReply?) {
+    public init(productID: Int, isConnected: Bool = true, reply: UltraLinkProtocol.BatteryReply?) {
         self.productID = productID
+        self.isConnected = isConnected
         self.reply = reply
     }
 }
@@ -99,7 +101,8 @@ public struct UltraLinkSchedule: Sendable {
 }
 
 /// Turns polls into readings. A sleeping keyboard drops off the receiver, so its
-/// last level is kept for a while instead of showing it as disconnected.
+/// last level is held for a while instead of showing it as disconnected. A held
+/// level gives way to any current one, such as Bluetooth after switching over.
 public struct UltraLinkTracker {
     public static let gracePeriod: TimeInterval = 30 * 60
 
@@ -114,6 +117,20 @@ public struct UltraLinkTracker {
         for poll in polls ?? [] {
             guard let name = UltraLinkProtocol.keyboardName(productID: poll.productID) else { continue }
             let id = "ultralink-\(poll.productID)"
+
+            if !poll.isConnected {
+                guard let last = lastAnswer[poll.productID], !last.reading.isHeld else { continue }
+                if let level = last.reading.level {
+                    let held = BatteryReading(id: id, name: name, level: level, isHeld: true)
+                    lastAnswer[poll.productID] = (last.date, held)
+                    result.append(held)
+                } else {
+                    lastAnswer[poll.productID] = nil
+                    result.append(BatteryReading(id: id, name: name, level: nil))
+                }
+                continue
+            }
+
             let reading: BatteryReading
             switch poll.reply {
             case .level(let level, let isCharging):

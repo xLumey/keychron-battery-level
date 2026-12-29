@@ -53,7 +53,9 @@ private let start = Date(timeIntervalSince1970: 0)
     let awake = tracker.readings(from: [.init(productID: iso, reply: .level(59, isCharging: true))], now: start)
     #expect(awake == [BatteryReading(id: id, name: name, level: 59, isCharging: true)])
 
-    let asleep = [UltraLinkPoll(productID: iso, reply: nil)]
+    let asleep = [UltraLinkPoll(productID: iso, isConnected: false, reply: nil)]
+    // The charging state is not kept: nobody knows whether the cable is still in
+    #expect(tracker.readings(from: asleep, now: start + 60) == [BatteryReading(id: id, name: name, level: 59, isHeld: true)])
     #expect(tracker.readings(from: asleep, now: start + 1799).isEmpty)
     #expect(tracker.readings(from: asleep, now: start + 1800) == [BatteryReading(id: id, name: name, level: nil)])
     #expect(tracker.readings(from: asleep, now: start + 3600).isEmpty)
@@ -110,4 +112,35 @@ private let start = Date(timeIntervalSince1970: 0)
     let back = schedule.shouldAsk(.init(productID: iso, isConnected: true), now: start + 120, isManual: false)
     #expect(!gone)
     #expect(back)
+}
+
+@Test func bluetoothReplacesTheLevelHeldAfterSwitchingOver() {
+    var tracker = UltraLinkTracker()
+    var store = DeviceStore()
+    tracker.readings(from: [.init(productID: iso, reply: .level(90, isCharging: false))], now: start).forEach { store.apply($0) }
+    store.apply(BatteryReading(id: "ble", name: name, level: 85))
+    #expect(store.visibleDevices.map(\.level) == [90])
+
+    let gone = [UltraLinkPoll(productID: iso, isConnected: false, reply: nil)]
+    tracker.readings(from: gone, now: start + 60).forEach { store.apply($0) }
+    #expect(store.visibleDevices.map(\.level) == [85])
+
+    // Back on the receiver, with Bluetooth gone
+    store.apply(BatteryReading(id: "ble", name: name, level: nil))
+    #expect(store.visibleDevices.map(\.level) == [90])
+    tracker.readings(from: [.init(productID: iso, reply: .level(84, isCharging: false))], now: start + 120).forEach { store.apply($0) }
+    #expect(store.visibleDevices == [Device(id: id, name: name, level: 84)])
+}
+
+@Test func notDueKeyboardStaysCurrent() {
+    var tracker = UltraLinkTracker()
+    _ = tracker.readings(from: [.init(productID: iso, reply: .level(90, isCharging: false))], now: start)
+    #expect(tracker.readings(from: [.init(productID: iso, isConnected: true, reply: nil)], now: start + 60).isEmpty)
+}
+
+@Test func stockFirmwareDisconnectsWithoutHolding() {
+    var tracker = UltraLinkTracker()
+    _ = tracker.readings(from: [.init(productID: iso, reply: .unsupported)], now: start)
+    let gone = tracker.readings(from: [.init(productID: iso, isConnected: false, reply: nil)], now: start + 60)
+    #expect(gone == [BatteryReading(id: id, name: name, level: nil)])
 }
