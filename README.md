@@ -13,6 +13,7 @@ A lightweight macOS menu bar application that displays the battery level of your
 - 🎭 **Customizable Icons** - Assign custom icons (⌨️, 🖱️, 🎮, 🎧) to each device via the menu
 - 🎨 **Color-coded Display** - Battery level changes color (red ≤10%, orange ≤30%, default >30%)
 - 🔄 **Auto-refresh** - Updates battery level every 5 minutes automatically
+- 🔔 **Low Battery Alerts** - A notification at 20% and at 10%, once per discharge; can be turned off in the menu. Based on [chamberneezy/battery-for-keychron](https://github.com/chamberneezy/battery-for-keychron)
 - 🚀 **Launch at Login** - Optional setting to start the app automatically when you log in
 - 📡 **Bluetooth** - Uses CoreBluetooth, IOBluetooth and the IORegistry to read battery levels macOS already has
 - 🎧 **Bluetooth Classic Devices** - Headsets and keyboards such as the K3 V2, when macOS reports their battery
@@ -48,6 +49,7 @@ See the [Building](#building) section below.
    - **Customize Icons** - Hover over a device in the menu to change its icon (Keyboard, Mouse, Gamepad, Headphones)
    - **Refresh Battery** - Manually update the battery level
    - **Launch at Login** - Toggle automatic startup
+   - **Low Battery Alerts** / **Send Test Alert** - Toggle the alerts, or see what one looks like
    - **Quit** - Exit the application
 
 The battery level updates automatically every 5 minutes and displays as:
@@ -296,6 +298,7 @@ KeychronBattery/
 ├── BluetoothBatteryHelper.swift    # Bluetooth LE devices (CoreBluetooth)
 ├── ClassicBatteryMonitor.swift     # Bluetooth Classic devices (IOBluetooth)
 ├── RegistryBatteryMonitor.swift    # Devices that publish BatteryPercent in the IORegistry
+├── LowBatteryNotifier.swift        # Low battery notifications
 ├── DongleBatteryMonitor.swift      # Ultra 8K keyboards behind the Ultra-Link 8K receiver
 ├── WiredKeyboardMonitor.swift      # Keychron keyboards plugged in over USB (cable state only)
 ├── Info.plist                      # App configuration and permissions

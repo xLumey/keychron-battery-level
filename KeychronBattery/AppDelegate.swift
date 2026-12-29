@@ -19,6 +19,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     let registryMonitor = RegistryBatteryMonitor()
     let classicMonitor = ClassicBatteryMonitor()
     let dongleMonitor = DongleBatteryMonitor()
+    let lowBatteryNotifier = LowBatteryNotifier()
 
     var statusMenuController: StatusMenuController?
 
@@ -37,6 +38,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
 
         statusMenuController = StatusMenuController(appDelegate: self)
+        lowBatteryNotifier.start()
 
         NotificationCenter.default.addObserver(forName: .didUpdateBatteryReading, object: nil, queue: .main) { [weak self] notification in
             if let reading = notification.object as? BatteryReading {

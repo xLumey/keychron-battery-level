@@ -15,6 +15,7 @@ class StatusMenuController: NSObject {
     private var store = DeviceStore()
     private var deviceMenuItems: [String: NSMenuItem] = [:]
     private var launchItem: NSMenuItem!
+    private var alertsItem: NSMenuItem!
     private weak var appDelegate: AppDelegate?
 
     init(appDelegate: AppDelegate) {
@@ -55,6 +56,15 @@ class StatusMenuController: NSObject {
         launchItem.state = (appDelegate?.isLaunchAtLoginEnabled() ?? false) ? .on : .off
         menu.addItem(launchItem)
 
+        alertsItem = NSMenuItem(title: "Low Battery Alerts", action: #selector(toggleAlertsClicked(_:)), keyEquivalent: "")
+        alertsItem.target = self
+        alertsItem.state = (appDelegate?.lowBatteryNotifier.isEnabled ?? false) ? .on : .off
+        menu.addItem(alertsItem)
+
+        let testAlertItem = NSMenuItem(title: "Send Test Alert", action: #selector(testAlertClicked), keyEquivalent: "")
+        testAlertItem.target = self
+        menu.addItem(testAlertItem)
+
         menu.addItem(NSMenuItem.separator())
 
         // Quit Item
@@ -66,6 +76,7 @@ class StatusMenuController: NSObject {
 
     func apply(_ reading: BatteryReading) {
         store.apply(reading)
+        appDelegate?.lowBatteryNotifier.check(store.visibleDevices)
         rebuildDeviceMenuItems()
         updateMainStatusItem()
     }
@@ -173,6 +184,20 @@ class StatusMenuController: NSObject {
 
     @objc private func refreshClicked() {
         appDelegate?.refresh(isManual: true)
+    }
+
+    @objc private func toggleAlertsClicked(_ sender: NSMenuItem) {
+        guard let notifier = appDelegate?.lowBatteryNotifier else { return }
+        if notifier.isEnabled {
+            notifier.isEnabled = false
+        } else {
+            notifier.enable()
+        }
+        sender.state = notifier.isEnabled ? .on : .off
+    }
+
+    @objc private func testAlertClicked() {
+        appDelegate?.lowBatteryNotifier.sendTest()
     }
 
     @objc private func toggleLaunchClicked(_ sender: NSMenuItem) {
