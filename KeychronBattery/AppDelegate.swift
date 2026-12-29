@@ -45,10 +45,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        // Answers within a fraction of a second, so it need not wait for the Bluetooth sources
+        dongleMonitor.start()
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             self.bluetoothMonitor.start()
             self.classicMonitor.start()
-            self.dongleMonitor.start()
             self.wiredMonitor.onUnplug = { [weak self] in
                 // A keyboard taken off its cable usually comes back over Bluetooth within a minute
                 self?.scheduleRetries(count: 6, reason: "Unplug")

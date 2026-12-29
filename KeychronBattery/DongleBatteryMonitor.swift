@@ -33,6 +33,8 @@ final class DongleBatteryMonitor {
             self?.requestBatteryUpdate()
         }
         timer.tolerance = 5
+
+        requestBatteryUpdate()
     }
 
     func requestBatteryUpdate(isManual: Bool = false) {
