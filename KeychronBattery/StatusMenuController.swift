@@ -178,14 +178,21 @@ class StatusMenuController: NSObject {
     @objc private func toggleLaunchClicked(_ sender: NSMenuItem) {
         guard let delegate = appDelegate else { return }
 
-        if delegate.isLaunchAtLoginRegistered() {
-            delegate.disableLaunchAtLogin()
-        } else {
+        let enabling = !delegate.isLaunchAtLoginRegistered()
+        if enabling {
             delegate.enableLaunchAtLogin()
+        } else {
+            delegate.disableLaunchAtLogin()
         }
 
         // Show what macOS reports, not what was clicked, in case the call failed
         sender.state = delegate.isLaunchAtLoginEnabled() ? .on : .off
+
+        // Enabled only counts once macOS allows it; disabled means no longer registered
+        let succeeded = enabling ? delegate.isLaunchAtLoginEnabled() : !delegate.isLaunchAtLoginRegistered()
+        if !succeeded {
+            LoginItemAlert.show(enabling: enabling)
+        }
     }
 
     @objc private func changeIconClicked(_ sender: NSMenuItem) {
